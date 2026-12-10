@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>福祉情報ポータル</title>
+<meta name="claude:search" content="精神保健福祉の関係団体から届いたお知らせ、研修や会議の案内を一か所に集めたポータルページです。締切と予定のカード、団体ごとのタイル、新着一覧、団体別の一覧表で、元のページへのリンクをたどれます。ニュースポータルや情報ダッシュボードに似た見た目です。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday work: a calm, dense information portal for a welfare professional
+   IDEA the front page of a member bulletin board: masthead, deadline board, org tiles, latest news, archives
+   PICTURE the deadline board: date blocks with large day numbers and a countdown, colour-keyed by source
+   COLOUR ice ground, deep ink, hot pink for deadlines; each org gets its own key colour from ORGS
+   TYPE Zen Kaku Gothic New for headings, Noto Sans JP for text
+   LAYOUT laptop: masthead + nav, deadline board full width, org tiles row, latest list beside notes, org sections; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#eef7fa,#06222e);--panel:light-dark(#ffffff,#0c3242);--ink:light-dark(#06222e,#e6f3f7);--sub:light-dark(#3f5a66,#9fbcc7);--line:light-dark(#cfe3ea,#1d4a5c);--hot:#ff2e7e;--head:light-dark(#06222e,#041821)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+h1,h2,h3{font-family:"Zen Kaku Gothic New","Noto Sans JP",sans-serif;line-height:1.15;margin:0}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.mast{background:var(--head);color:#e6f3f7}
+.mast .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;padding-block:22px 14px}
+.mast h1{font-size:clamp(28px,4vw,40px);letter-spacing:-.01em}
+.mast p{margin:4px 0 0;color:#9fbcc7;font-size:14px}
+.nav{position:sticky;top:0;z-index:5;background:var(--head);border-top:1px solid #1d4a5c}
+.nav .wrap{display:flex;gap:4px;overflow-x:auto;padding-block:6px}
+.nav a{flex:none;color:#e6f3f7;text-decoration:none;font-size:14px;padding:8px 12px;border-radius:6px;min-height:40px;display:flex;align-items:center;gap:6px}
+.nav a:hover,.nav a:focus-visible{background:#1d4a5c;outline:none}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+section{padding-block:clamp(24px,3.5vw,44px)}
+.sh{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px;margin-bottom:16px}
+.sh h2{font-size:clamp(22px,2.6vw,28px)}
+.sh span{color:var(--sub);font-size:14px}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:12px}
+.ev{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-content:start}
+.ev.due{border-color:var(--hot);box-shadow:inset 0 0 0 1px var(--hot)}
+.ev>*:not(.day){grid-column:2}
+.day{grid-row:span 5;text-align:center;line-height:1;padding-top:2px}
+.day b{display:block;font-family:"Zen Kaku Gothic New",sans-serif;font-size:40px}
+.day small{font-size:13px;color:var(--sub)}
+.tag{font-size:13px;font-weight:700;white-space:nowrap}
+.filter{padding:14px 0 4px}.filter .lab{font-size:13px;font-weight:700;margin:0 0 8px}
+.tabs{display:flex;gap:0;margin:0 0 14px;border-bottom:2px solid var(--line,#9bb);overflow-x:auto}
+.tab{font:inherit;font-size:15px;font-weight:600;padding:10px 14px;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;background:transparent;color:inherit;cursor:pointer;white-space:nowrap;flex:0 0 auto}
+.tab[aria-selected=true]{border-bottom-color:var(--hot,#d9480f);color:var(--hot,#d9480f)}
+.tab small{opacity:.7;margin-left:4px;font-weight:400}
+.ty{display:inline-block;font-size:11.5px;line-height:1.5;padding:0 7px;margin:2px 4px 0 0;border-radius:4px;color:#fff;white-space:nowrap}
+.tyT{background:#1971c2}.tyK{background:#7048e8}.tyN{background:#5c6b73}
+@media(max-width:600px){.tab{font-size:14px;padding:9px 10px}}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:inherit;font-size:14px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line,#9bb);background:transparent;color:inherit;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink,#06222e);color:var(--bg,#fff);border-color:var(--ink,#06222e)}
+.chip small{opacity:.7;margin-left:4px}
+.gt{display:inline-block;font-size:11.5px;line-height:1.5;padding:0 7px;margin:2px 4px 0 0;border-radius:999px;border:1px solid currentColor;opacity:.8;white-space:nowrap}
+.fnote{font-size:13px;margin:8px 0 0;min-height:1em}
+.ev.due .tag{color:var(--hot)}
+.ev h3{font-size:16px;font-weight:700;line-height:1.4}
+.ev p{margin:0;font-size:14px;color:var(--sub)}
+.ev a{font-size:14px}
+.tg{font-size:15px;margin:18px 0 10px}.tg:first-child{margin-top:0}
+.src{font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:rgba(255,255,255,.22);margin-left:6px;vertical-align:middle}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.tile{display:block;text-decoration:none;border-radius:10px;padding:18px;color:#fff;min-height:150px;position:relative}
+.tile h3{font-size:20px}
+.tile .n{font-family:"Zen Kaku Gothic New",sans-serif;font-size:44px;line-height:1;margin-top:10px}
+.tile .n small{font-size:14px;margin-left:4px}
+.tile p{margin:8px 0 0;font-size:14px;opacity:.92}
+.tile:hover,.tile:focus-visible{filter:brightness(1.08);outline:2px solid var(--ink);outline-offset:2px}
+.two{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px}
+@media(max-width:820px){.two{grid-template-columns:minmax(0,1fr)}}
+.news{list-style:none;margin:0;padding:0;background:var(--panel);border:1px solid var(--line);border-radius:10px}
+.news li{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:4px 12px;padding:12px 16px;border-top:1px solid var(--line)}
+.news li:first-child{border-top:0}
+.news time{font-size:14px;color:var(--sub);white-space:nowrap;font-variant-numeric:tabular-nums}
+.news .who{font-size:13px;font-weight:700;display:flex;align-items:center;gap:6px}
+.news .t{font-weight:500}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.panel h3{font-size:17px;margin-bottom:8px}
+.panel ul{margin:0;padding-left:1.2em;font-size:14px;color:var(--sub)}
+.panel li{margin-bottom:6px}
+.org{border-top:6px solid var(--c)}
+.org .sh h2{display:flex;align-items:center;gap:10px}
+.org .about{margin:0 0 14px;color:var(--sub);font-size:15px;max-width:70ch}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line);border-radius:10px;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-top:1px solid var(--line)}
+th{font-size:13px;color:var(--sub);font-weight:500;border-top:0}
+td.d{white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--sub);font-size:14px}
+td.k{color:var(--hot);font-weight:700;font-size:14px;white-space:nowrap}
+td.t{font-weight:500;width:28%}
+td.l a{white-space:nowrap;font-size:14px}
+.none{color:var(--sub);font-size:14px}
+@media(max-width:600px){
+.ev{grid-template-columns:minmax(0,1fr)}
+.ev>*:not(.day){grid-column:1}
+.day{grid-row:auto;display:flex;align-items:baseline;gap:8px;text-align:left}
+.day b{display:inline;font-size:28px}
+table.stack,table.stack tbody{display:block;border:0;background:transparent}
+table.stack thead{display:none}
+table.stack tr{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+table.stack td{border:0;padding:0}
+table.stack td.d{grid-column:1;grid-row:1}
+table.stack td.k{grid-column:2;grid-row:1}
+table.stack td.l{grid-column:3;grid-row:1;text-align:right}
+table.stack td.t{grid-column:1/-1;width:auto}
+table.stack td.sm{grid-column:1/-1;font-size:14px;color:var(--sub)}
+.news li{grid-template-columns:minmax(0,1fr)}
+.tile{min-height:0}
+}
+footer{background:var(--head);color:#9fbcc7;font-size:14px}
+footer .wrap{padding-block:24px}
+footer ul{margin:0;padding-left:1.2em}
+:focus-visible{outline:2px solid var(--hot);outline-offset:2px}
+@media(max-width:600px){table{font-size:14px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding:10px 12px;border-top:1px solid var(--line)}.stack td{display:block;border:0;padding:2px 0;width:auto}.stack td.t{font-size:15px}}
+</style>
+</head>
+<body>
+<header class="mast"><div class="wrap">
+<div><h1>福祉情報ポータル</h1><p id="meta">精神保健福祉の学会・協会などの公式サイトのお知らせをまとめています</p></div>
+</div></header>
+<nav class="nav" aria-label="ページ内"><div class="wrap" id="nav"></div></nav>
+<main>
+<div class="wrap filter" id="filter"><div class="tabs" id="tabs" role="tablist" aria-label="情報の種類"></div><p class="lab">ジャンルで絞り込む</p><div class="chips" id="chips" role="group" aria-label="ジャンル"></div><p class="fnote" id="fnote"></p></div>
+<section id="deadlines"><div class="wrap">
+<div class="sh"><h2>締切・予定</h2><span id="today"></span></div>
+<div class="board" id="board"></div>
+<p class="none" id="ended"></p>
+</div></section>
+<section id="orgs" style="padding-top:0"><div class="wrap">
+<div class="sh"><h2>団体</h2><span>タイルを押すと団体別の一覧へ移ります</span></div>
+<div id="tiles"></div>
+</div></section>
+<section id="latest" style="padding-top:0"><div class="wrap two">
+<div><div class="sh"><h2>新着</h2><span>新しい順に10件</span></div><ul class="news" id="news"></ul></div>
+<aside><div class="sh"><h2>注目の動き</h2></div><div class="panel" id="picks"></div></aside>
+</div></section>
+<div id="sections"></div>
+</main>
+<footer><div class="wrap">
+<ul>
+<li>各団体の公式サイトに公開されているお知らせ・新着ページを読んでまとめたものです。日付はサイトの掲載日です。正確な内容は必ず元ページで確かめてください。</li>
+<li>みんなねっとのサイトは「◯週間前」の表示のため、日付はページの識別番号から推定しています。</li>
+<li>依存症対策全国センターと日本社会精神医学会の公式サイトは、自動で読んでよいかを示すファイル（robots.txt）を確認できなかったため載せていません。</li>
+<li>種類とジャンルの分類は、まとめた側の判断です。</li>
+</ul>
+</div></footer>
+<script>
+{
+/* ===== データ（定期更新はここを書き換えます） =====
+   UPDATED: 最終更新日
+   ORGS: 団体。足すときは1行追加（id, src 'mail'|'site', name, short, color, about）
+   ITEMS: お知らせ1件＝1行（org, date掲載日, title件名, summary要点, deadline締切 'YYYY-MM-DD' または '', url元ページ または ''）
+   EVENTS: 締切・予定（date, kind '締切'|'開催', title, note, org, url）
+   type: ITEMS・EVENTSの各行に 'T'(研修・イベント) 'K'(検討会・見解) 'N'(ニュース) のどれか1つ。
+   tags: 各行に GENRES の中から0個以上（例 tags:['自殺対策','依存症']） */
+const UPDATED='2026-12-10';
+const PERIOD='2026年9月〜12月10日に学会・協会などの公式サイトに載ったお知らせ';
+const ORGS=[
+ {id:'japsw',src:'site',name:'公益社団法人 日本精神保健福祉士協会',short:'精神保健福祉士協会',color:'#087f5b',about:'公式サイトの「協会からのお知らせ」「研修スケジュール」「要望書・見解」「災害支援」から。'},
+ {id:'jspn',src:'site',name:'公益社団法人 日本精神神経学会',short:'精神神経学会',color:'#5f3dc4',about:'公式サイトの「お知らせ」「見解・提言・声明」「研修会」から。'},
+ {id:'nimohoukatsu',src:'site',name:'にも包括ポータル（厚生労働省）',short:'にも包括',color:'#495057',about:'精神障害にも対応した地域包括ケアシステム構築支援情報ポータル。更新は少なめ。'},
+ {id:'jscp',src:'site',name:'いのち支える自殺対策推進センター（JSCP）',short:'自殺対策推進センター',color:'#c2255c',about:'自殺の実態分析、自治体支援・研修、自殺報道対策、研究推進を担う指定調査研究等法人。公式サイトの新着・研修・調査研究から。'},
+ {id:'minnanet',src:'site',name:'全国精神保健福祉会連合会（みんなねっと）',short:'みんなねっと',color:'#5c940d',about:'精神障害のある人の家族会の全国連合会。サイトは「◯週間前」の表示のため、日付は推定です。'}
+];
+const GENRES=['自殺対策','依存症','地域精神保健','精神科医療','入院制度・権利擁護','障害福祉・報酬改定','家族支援','子ども・ヤングケアラー','団体の活動','災害支援','DV・被害者支援'];
+const TYPES=[['T','研修・イベント'],['K','検討会・見解'],['N','ニュース']];
+const MHLW='https://www.mhlw.go.jp/stf/';
+const ITEMS=[
+ {type:'T',tags:['依存症'],org:'japsw',date:'2026-12-10',title:'アディクション・オープンゼミナール2026',summary:'2027/2/7(日)にZoom、無料、定員50人。SWを目指す学生と実務3年以内のSW向け。',deadline:'2027-01-17',url:'https://www.jamhsw.or.jp/members_page/kensyu/schedule-2026/addiction-seminar2026/'},
+ {type:'K',tags:['団体の活動','障害福祉・報酬改定'],org:'japsw',date:'2026-12-08',title:'福祉専門職支援議員連盟 決議（12/7）',summary:'社会福祉士・精神保健福祉士などの処遇改善に向けた報酬・財政措置と制度整備を政府に求める決議。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/2026/12/08/9122/'},
+ {type:'T',tags:['子ども・ヤングケアラー'],org:'japsw',date:'2026-12-03',title:'こども家庭ソーシャルワーカー フォローアップ研修会の事後配信（周知）',summary:'日本ソーシャルワークセンターの研修会の事後配信の周知。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/'},
+ {type:'N',tags:['災害支援','団体の活動'],org:'japsw',date:'2026-11-25',title:'熊本地震 被災地支援募金の募集期間延長',summary:'災害対策本部による被災地支援募金の期間延長のお知らせ。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/disaster/'},
+ {type:'N',tags:['団体の活動'],org:'japsw',date:'2026-11-16',title:'「精神保健福祉士の倫理綱領」改訂案 パブコメのお礼',summary:'9/15〜10/14の意見募集へのお礼。2027年度の改訂に向けて検討を続ける。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/2026/11/16/8677/'},
+ {type:'T',tags:[],org:'japsw',date:'2026-11-13',title:'第67回 基幹研修Ⅲ（2027/3/20オンライン）',summary:'eラーニングは2/2〜3/7、演習は3/20。受講料6,000円、定員60人（先着）。',deadline:'2027-01-11',url:'https://www.jamhsw.or.jp/ugoki/kensyu/2026/kikan3_67.html'},
+ {type:'T',tags:[],org:'japsw',date:'2026-11-13',title:'第3回 精神保健福祉士実習指導者講習会（募集終了）',summary:'2027/2/6・7にオンライン。募集は11/29で締め切り済み。',deadline:'',url:'https://www.jamhsw.or.jp/ugoki/kensyu/2026/jissyu.html'},
+ {type:'T',tags:['精神科医療'],org:'japsw',date:'2026-11-10',title:'ATCSWウェビナー「医療分野におけるソーシャルワーク」（周知）',summary:'海外団体のウェビナーの案内。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/'},
+ {type:'T',tags:[],org:'japsw',date:'2026-11-06',title:'第106回 更新研修（2027/2/21オンライン）',summary:'eラーニングは1/8〜2/7、演習は2/21。受講料は標準5,000円、定員60人。',deadline:'2026-12-13',url:'https://www.jamhsw.or.jp/ugoki/kensyu/2026/koshin_106.html'},
+ {type:'T',tags:['入院制度・権利擁護'],org:'japsw',date:'2026-11-06',title:'認定成年後見人養成研修 応用・実務編（申込終了）',summary:'演習はA日程1/30東京、B日程2/28オンライン。申込は11/17で締め切り済み。',deadline:'',url:'https://www.jamhsw.or.jp/ugoki/kensyu/3.html'},
+ {type:'N',tags:['災害支援'],org:'japsw',date:'2026-10-30',title:'千葉豪雨 災害対策本部の解散',summary:'8月に設置した災害対策本部を解散。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/disaster/'},
+ {type:'K',tags:['障害福祉・報酬改定','団体の活動'],org:'japsw',date:'2026-10-23',title:'令和9年度報酬改定に向けた意見を厚労省に提出',summary:'訓練系サービスの長期利用、就労支援の質、フィデリティや本人の選択の評価などの見直しを提案。',deadline:'',url:'https://www.jamhsw.or.jp/ugoki/yobo/2026.html'},
+ {type:'N',tags:['子ども・ヤングケアラー'],org:'japsw',date:'2026-10-21',title:'オレンジリボン・児童虐待防止推進キャンペーン（周知）',summary:'11月の児童虐待防止推進月間に合わせたこども家庭庁のキャンペーン。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/page/2/'},
+ {type:'K',tags:['障害福祉・報酬改定','団体の活動'],org:'japsw',date:'2026-10-20',title:'報酬改定の団体ヒアリング対応（10/19）',summary:'与党の政策調査会の団体ヒアリングで、7月の意見書に基づいて説明。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/2026/10/20/7734/'},
+ {type:'T',tags:['DV・被害者支援'],org:'japsw',date:'2026-10-13',title:'警察庁「こころをつなぐ国民イベント2026」（周知）',summary:'犯罪被害者支援に関する国民向けイベントの周知。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/page/2/'},
+ {type:'T',tags:['団体の活動'],org:'japsw',date:'2026-10-05',title:'第61回全国大会（金沢）抄録集の差し替え版',summary:'9/25・26に金沢で開催し、1,025人が参加。分科会の正誤表と差し替え版を掲載。',deadline:'',url:'https://www.jamhsw.or.jp/taikai/2026/'},
+ {type:'T',tags:['地域精神保健','団体の活動'],org:'japsw',date:'2026-10-02',title:'世界メンタルヘルスデー2026東京フェスタにブース出展',summary:'10/10に東京タワーで開催。アンチスティグマ委員会がブースを出展。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/2026/10/02/7463/'},
+ {type:'N',tags:['災害支援','障害福祉・報酬改定'],org:'japsw',date:'2026-10-02',title:'台風25号で被災した障害者等への支給決定の取扱い（厚労省通知の周知）',summary:'10/1付の厚労省通知の周知。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/page/3/'},
+ {type:'T',tags:['依存症'],org:'japsw',date:'2026-09-15',title:'依存症回復支援研修2026（申込終了）',summary:'オンデマンド配信は12/21〜2/27、Zoomのライブ演習は2/27・28。無料、SW5団体の合同開催。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kensyu/schedule-2026/swr_addiction2026/'},
+ {type:'N',tags:['障害福祉・報酬改定','入院制度・権利擁護'],org:'japsw',date:'2026-09-15',title:'意思決定支援ガイドライン（第2版）（厚労省通知の周知）',summary:'障害福祉サービス等の提供に係る意思決定支援ガイドラインの第2版。',deadline:'',url:'https://www.jamhsw.or.jp/members_page/kyokai-info/page/3/'},
+ {type:'N',tags:['精神科医療'],org:'jspn',date:'2026-12-08',title:'薬剤の供給状況について（薬事委員会）',summary:'精神科関連薬剤の供給状況の情報を更新。対象薬剤は元ページで確認。',deadline:'',url:'https://www.jspn.or.jp/modules/info/index.php?content_id=1350'},
+ {type:'T',tags:[],org:'jspn',date:'2026-12-04',title:'第123回学術総会 一般演題募集を終了',summary:'2027/6/24〜26に名古屋国際会議場で開催。',deadline:'',url:'https://www.congre.co.jp/jspn123/'},
+ {type:'N',tags:['精神科医療','団体の活動'],org:'jspn',date:'2026-12-02',title:'生命科学・医学系研究の倫理指針の一部改正',summary:'改正指針が12/1に施行されたことの周知。',deadline:'',url:'https://www.jspn.or.jp/modules/info/index.php?content_id=1348'},
+ {type:'T',tags:['精神科医療'],org:'jspn',date:'2026-11-26',title:'第18回 rTMS講習会',summary:'2027/3/7(日)にZoom、定員450名。会員医師8,000円など。医師・看護師・公認心理師など指定職種が対象。',deadline:'2027-02-19',url:'https://www.jspn.or.jp/modules/meeting/index.php?content_id=215'},
+ {type:'N',tags:['災害支援','精神科医療'],org:'jspn',date:'2026-10-23',title:'災害支援活動ページの更新（熊本地震・能登半島地震）',summary:'学会の災害支援活動ページの更新。',deadline:'',url:'https://www.jspn.or.jp/modules/activity/index.php?content_id=254'},
+ {type:'K',tags:['入院制度・権利擁護','精神科医療'],org:'jspn',date:'2026-10-07',title:'非自発的入院及び権利擁護に関する学会見解',summary:'医療保護入院の家族等同意の廃止と、国・自治体の責任を明確にした新制度の検討を提言。精神医療審査会の独立なども求める。',deadline:'',url:'https://www.jspn.or.jp/modules/info/index.php?content_id=1345'},
+ {type:'T',tags:['精神科医療'],org:'jspn',date:'2026-10-07',title:'多職種チームの活かし方フォーラム（終了）',summary:'10/18にZoomで開催。テーマは若手とともに学ぶ多職種協働。',deadline:'',url:'https://www.jspn.or.jp/modules/meeting/index.php?content_id=202'},
+ {type:'N',tags:['団体の活動'],org:'jspn',date:'2026-09-30',title:'精神医学奨励賞・精神医療奨励賞の推薦募集（終了）',summary:'若手研究者・実践者向けの学会賞。締切は12/7。',deadline:'',url:'https://www.jspn.or.jp/modules/info/index.php?content_id=1343'},
+ {type:'N',tags:['団体の活動'],org:'jspn',date:'2026-09-24',title:'日本医師会医学研究奨励賞 受賞のお知らせ',summary:'学会関係者の受賞の告知。',deadline:'',url:'https://www.jspn.or.jp/modules/info/index.php?content_id=1342'},
+ {type:'K',tags:['精神科医療'],org:'jspn',date:'2026-09-18',title:'「女性のヘルスケアに関するガイダンス（中高年編）」を策定',summary:'中高年期の女性のメンタルヘルス診療に関するガイダンス。',deadline:'',url:'https://www.jspn.or.jp/modules/info/index.php?content_id=1341'},
+ {type:'N',tags:['地域精神保健'],org:'nimohoukatsu',date:'2026-10-01',title:'地域包括ケアNEWS（精神）2026年度版 第2号',summary:'心のサポーター養成研修、協議の場チェックリスト、入院者訪問支援事業の解説動画などを紹介。',deadline:'',url:'https://nimohoukatsu.mhlw.go.jp/prc/jn.html'},
+ {type:'K',tags:['自殺対策','子ども・ヤングケアラー'],org:'jscp',date:'2026-12-09',title:'妊産婦の自殺、4年間で210人（分析記事）',summary:'警察庁の自殺統計（2022〜2025年）の分析。妊娠中は20〜24歳、産後1年以内は40〜44歳で自殺死亡率が最も高かった。',deadline:'',url:'https://jscp.or.jp/special/261209_1_.html'},
+ {type:'K',tags:['自殺対策','精神科医療','依存症'],org:'jscp',date:'2026-12-09',title:'若い女性で深刻化する自傷・自殺未遂（分析記事）',summary:'自損行為による救急搬送は2025年速報で4万3631人。レジストリの症例では女性が約65%、19歳以下では市販薬の使用が53%。',deadline:'',url:'https://jscp.or.jp/special/261209_2_.html'},
+ {type:'N',tags:['自殺対策','地域精神保健'],org:'jscp',date:'2026-12-03',title:'地域自殺対策推進センター ブロック研修会の開催レポート',summary:'10/8〜11/17に全国6ブロックで開催し、計120人が参加。庁内連携や市区町村支援の課題を話し合った。',deadline:'',url:'https://jscp.or.jp/training-conference/training/Local-Support-Centers_Training_2026.html'},
+ {type:'N',tags:['自殺対策','精神科医療'],org:'jscp',date:'2026-11-26',title:'自殺未遂者ケア研修「かかりつけ医版」の開催レポート',summary:'10/25にオンラインで開催し、約160人が参加。自殺未遂者への対応と精神科との連携を学んだ。',deadline:'',url:'https://jscp.or.jp/training-conference/training/attempt-care-primary-2026.html'},
+ {type:'K',tags:['自殺対策','団体の活動'],org:'jscp',date:'2026-11-26',title:'視覚情報のAI分析を使ったメンタルヘルスDX（研究成果報告）',summary:'顔の画像をAIで解析して精神状態を推定するセルフケアアプリを開発し、効果を検証した委託研究。',deadline:'',url:'https://jscp.or.jp/irpsc/detail/report-R7-8.html'},
+ {type:'N',tags:['団体の活動'],org:'jscp',date:'2026-11-17',title:'ニュースレター配信サービスへの不正アクセス（報告）',summary:'調査の結果、登録者のメールアドレス等の漏えいは確認されなかったと報告。',deadline:'',url:'https://jscp.or.jp/news/261117_.html'},
+ {type:'N',tags:['自殺対策','地域精神保健'],org:'jscp',date:'2026-11-10',title:'自殺対策と多制度の連携構築に関する研修会の開催レポート',summary:'9/15にオンラインで開催し、自治体・保健所の担当者約900人が参加。司法と自殺対策の連携を学んだ。',deadline:'',url:'https://jscp.or.jp/training-conference/training/collaboration_260915.html'},
+ {type:'N',tags:['自殺対策'],org:'jscp',date:'2026-11-04',title:'自殺報道のあり方を考える勉強会の開催レポート',summary:'7/24にメディア向けにオンラインで開催。自殺報道ガイドラインとSNSでの情報拡散について報告。',deadline:'',url:'https://jscp.or.jp/training-conference/training/jisatsu_benkyokai_report260724.html'},
+ {type:'T',tags:['自殺対策','精神科医療'],org:'jscp',date:'2026-10-27',title:'自殺未遂者ケア研修「精神科救急版」（受付終了）',summary:'12/12(土)に東京で対面開催、事前e-learning必須、精神保健の専門職向け、無料。申込は10/26で締切済み。',deadline:'',url:'https://jscp.or.jp/news/260924_.html'},
+ {type:'T',tags:['自殺対策','地域精神保健'],org:'jscp',date:'2026-10-22',title:'ケースメソッドで学ぶ孤立・孤独対策の実践II（終了）',summary:'11/17にZoomで行われた公開授業（断らない相談支援）。無料、JSCPは後援。',deadline:'',url:'https://jscp.or.jp/news/261022_.html'},
+ {type:'N',tags:['自殺対策','団体の活動'],org:'jscp',date:'2026-10-06',title:'自殺対策の国際シンポジウムでの登壇報告',summary:'9/5に金沢大学主催でオンライン開催。日本の自殺対策、こどもの自殺対策、自殺報道の変化を報告。',deadline:'',url:'https://jscp.or.jp/training-conference/training/kanazawaU_Symposium_260905.html'},
+ {type:'K',tags:['自殺対策','子ども・ヤングケアラー'],org:'jscp',date:'2026-10-01',title:'IoTで子どもの援助希求を促す研究（成果報告）',summary:'腕時計型デバイスと連動アプリを開発し、小学生24人で実証実験を行った。',deadline:'',url:'https://jscp.or.jp/irpsc/results/detail/report-R7-7.html'},
+ {type:'N',tags:['自殺対策','精神科医療'],org:'jscp',date:'2026-09-17',title:'自殺未遂者ケア研修「一般救急版」の開催レポート',summary:'9/6に都内で開催。救急医療の医師・看護師・救急救命士・SWなど約50人が参加。',deadline:'',url:'https://jscp.or.jp/training-conference/training/attempt-care_general_2026.html'},
+ {type:'K',tags:['自殺対策','精神科医療'],org:'jscp',date:'2026-09-10',title:'自損行為による救急搬送事案の概要資料（2026年版）',summary:'自損行為による搬送は2019年以降増え続け、2025年は1日平均120人。若年層と女性で増加が目立つ。',deadline:'',url:'https://jscp.or.jp/research/report/emergency-transport-2026.html'},
+ {type:'K',tags:['自殺対策','精神科医療'],org:'jscp',date:'2026-09-10',title:'自傷・自殺未遂レジストリの年次報告書',summary:'全国の救命救急センターの自傷・自殺未遂例を登録するシステムの年次報告書を公表。',deadline:'',url:'https://jscp.or.jp/news/'},
+ {type:'N',tags:['家族支援','団体の活動'],org:'minnanet',date:'2026-11-13',title:'月刊みんなねっと 12月号（家族へ届ける、本人たちの声）',summary:'機関誌12月号の刊行案内。11月号は家族会の活性化、10月号は恋愛・結婚が特集。',deadline:'',url:'https://seishinhoken.jp/'},
+ {type:'N',tags:['精神科医療','障害福祉・報酬改定','家族支援'],org:'minnanet',date:'2026-11-10',title:'診療報酬改定に関する当事者・家族調査',summary:'みんなねっと・コンボ・ポルケの共同オンラインアンケート（約20分）。回答期間は11/18〜12/18の予定。',deadline:'2026-12-18',url:'https://seishinhoken.jp/researches/01m71gwfj8ba9y2x9aqrqabw8p'},
+ {type:'T',tags:['精神科医療','障害福祉・報酬改定'],org:'minnanet',date:'2026-10-30',title:'みんなねっとフォーラム「診療報酬で私たちの医療はどう変わる？」（終了）',summary:'11/23にZoomで開催。アーカイブは12/18まで視聴できる。',deadline:'',url:'https://seishinhoken.jp/events/01m65vnbsggejgh1mah59wmv5y'},
+ {type:'T',tags:['精神科医療','入院制度・権利擁護'],org:'minnanet',date:'2026-09-03',title:'これからの精神保健医療福祉を考える会 院内集会（終了）',summary:'9/29に衆議院第一議員会館で開催。「安心して病める」社会と家族依存からの脱却がテーマ。',deadline:'',url:'https://seishinhoken.jp/events/01m1jgh6tgk77d217ny1cgn7ws'},
+ {type:'T',tags:['地域精神保健','家族支援'],org:'minnanet',date:'2026-09-02',title:'市民公開講座「大人の発達障がいと当事者同士のつながり」（終了）',summary:'11/15にオンラインで開催。後日の録画配信を予定。',deadline:'',url:'https://seishinhoken.jp/events/01m1fwnyj8hb16j14phr8rwcc7'},
+ {type:'T',tags:['家族支援'],org:'minnanet',date:'2026-08-12',title:'家族学習会（配偶者の立場・リモート版）（終了）',summary:'11/1・15・29にオンラインで開催。',deadline:'',url:'https://seishinhoken.jp/events/01kzsv5vtg4eqasqncafmwvfsg'},
+ {type:'T',tags:['家族支援'],org:'minnanet',date:'2026-08-10',title:'家族学習会（親の立場・リモート版）',summary:'12/6〜2/14の全5回、オンライン、参加費1,000〜4,000円。申込は11/22で締切済み。',deadline:'',url:'https://seishinhoken.jp/events/01kzms2gpr8q00m9bncv1zkjgs'},
+ {type:'T',tags:['家族支援','団体の活動'],org:'minnanet',date:'2026-07-07',title:'第18回全国精神保健福祉家族大会 in 長崎（終了）',summary:'11/20〜21に長崎で開催。アーカイブ配信あり。',deadline:'',url:'https://seishinhoken.jp/events/01kwx3hff8ab2x6x1t4f45g11g'},
+ {type:'T',tags:['家族支援'],org:'minnanet',date:'2026-06-26',title:'オンライン交流会（家族向け）',summary:'発症まもない家族などが語り合う場。残りは12/27と2/28、各回約15人、1,000円。',deadline:'',url:'https://seishinhoken.jp/events/01kw0v6x9g6j3b5vac6atg3515'}
+];
+const EVENTS=[
+ {type:'T',tags:[],date:'2026-12-13',kind:'締切',title:'精神保健福祉士協会 第106回更新研修 申込締切',note:'演習は2/21オンライン。満席なら早めに締切。',org:'japsw',url:'https://www.jamhsw.or.jp/ugoki/kensyu/2026/koshin_106.html'},
+ {type:'T',tags:[],date:'2026-12-20',kind:'開催',title:'基幹研修Ⅱ 九州・沖縄ブロック',note:'福岡で対面、会員向け、申込は県協会経由。',org:'japsw',url:'https://www.jamhsw.or.jp/ugoki/kensyu/3.html'},
+ {type:'T',tags:['依存症'],date:'2026-12-21',kind:'開催',title:'依存症回復支援研修 オンデマンド配信開始',note:'2/27まで配信、申込は終了済み。',org:'japsw',url:'https://www.jamhsw.or.jp/members_page/kensyu/schedule-2026/swr_addiction2026/'},
+ {type:'T',tags:[],date:'2027-01-11',kind:'締切',title:'第67回 基幹研修Ⅲ 申込締切',note:'演習は3/20オンライン、先着60人。',org:'japsw',url:'https://www.jamhsw.or.jp/ugoki/kensyu/2026/kikan3_67.html'},
+ {type:'T',tags:['依存症'],date:'2027-01-17',kind:'締切',title:'アディクション・オープンゼミナール 申込締切',note:'学生と若手SW向け、無料、定員50人。',org:'japsw',url:'https://www.jamhsw.or.jp/members_page/kensyu/schedule-2026/addiction-seminar2026/'},
+ {type:'T',tags:['精神科医療'],date:'2027-02-19',kind:'締切',title:'第18回 rTMS講習会 申込締切',note:'定員450名に達したら早めに締切。',org:'jspn',url:'https://www.jspn.or.jp/modules/meeting/index.php?content_id=215'},
+ {type:'T',tags:[],date:'2027-06-24',kind:'開催',title:'第123回 日本精神神経学会学術総会',note:'6/24〜26、名古屋国際会議場。',org:'jspn',url:'https://www.congre.co.jp/jspn123/'},
+ {type:'T',tags:['自殺対策','精神科医療'],date:'2026-12-12',kind:'開催',title:'自殺未遂者ケア研修「精神科救急版」',note:'東京で対面開催。申込は締め切り済み。',org:'jscp',url:'https://jscp.or.jp/news/260924_.html'},
+ {type:'N',tags:['精神科医療','障害福祉・報酬改定','家族支援'],date:'2026-12-18',kind:'締切',title:'診療報酬改定に関する当事者・家族調査 回答期限',note:'当事者・家族向けのオンラインアンケート。',org:'minnanet',url:'https://seishinhoken.jp/researches/01m71gwfj8ba9y2x9aqrqabw8p'},
+ {type:'T',tags:['家族支援'],date:'2026-12-20',kind:'開催',title:'みんなねっと 家族学習会（親の立場）第2回',note:'オンライン。残りは1/10・1/24・2/14、申込は締切済み。',org:'minnanet',url:'https://seishinhoken.jp/events/01kzms2gpr8q00m9bncv1zkjgs'},
+ {type:'T',tags:['家族支援'],date:'2026-12-27',kind:'開催',title:'みんなねっと オンライン交流会',note:'Zoom、13:00〜16:00、約15人、1,000円。',org:'minnanet',url:'https://seishinhoken.jp/events/01kw0v6x9g6j3b5vac6atg3515'},
+ {type:'T',tags:['家族支援'],date:'2027-02-28',kind:'開催',title:'みんなねっと オンライン交流会（最終回）',note:'Zoom、13:00〜16:00。',org:'minnanet',url:'https://seishinhoken.jp/events/01kw0v6x9g6j3b5vac6atg3515'}
+];
+const PICKS=[
+ '日本精神神経学会が「非自発的入院及び権利擁護に関する学会見解」を公開しています。',
+ '日本精神保健福祉士協会が、令和9年度の報酬改定に向けた意見を厚労省に提出しました。',
+ 'いのち支える自殺対策推進センターが、妊産婦の自殺や若い女性の自傷・自殺未遂の分析を公開しています。',
+ 'みんなねっとが診療報酬改定に関する当事者・家族調査を行っています（回答期限 12/18）。'
+];
+/* ===== ここまでデータ ===== */
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okUrl=u=>/^https:\/\//.test(u||'');
+const pd=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const now=new Date();const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+const md=s=>{const d=pd(s);return (d.getMonth()+1)+'/'+d.getDate()};
+const wd=s=>'日月火水木金土'[pd(s).getDay()];
+const org=id=>ORGS.find(o=>o.id===id)||{short:id,color:'#888',name:id};
+const days=s=>Math.round((pd(s)-today)/864e5);
+const link=(u,t)=>okUrl(u)?`<a href="${esc(u)}">${esc(t)}</a>`:'';
+
+document.getElementById('meta').textContent=`${PERIOD}と、そのリンク先の内容をまとめています。最終更新 ${md(UPDATED)}`;
+document.getElementById('today').textContent=`今日 ${today.getMonth()+1}/${today.getDate()}（${'日月火水木金土'[today.getDay()]}）から近い順`;
+
+document.getElementById('nav').innerHTML=
+ '<a href="#deadlines">締切・予定</a><a href="#latest">新着</a>'+
+ ORGS.map(o=>`<a href="#${esc(o.id)}"><span class="dot" style="background:${esc(o.color)}"></span>${esc(o.short)}</a>`).join('');
+
+let SEL='',TSEL='';
+const tyl=x=>{const t=TYPES.find(t=>t[0]===x.type);return t?`<span class="ty ty${t[0]}">${t[1]}</span>`:''};
+const gt=t=>(t||[]).map(g=>`<span class="gt">${esc(g)}</span>`).join('');
+const hitG=x=>!SEL||(x.tags||[]).includes(SEL);
+const hitT=x=>!TSEL||x.type===TSEL;
+const hit=x=>hitG(x)&&hitT(x);
+function render(){
+const up=EVENTS.filter(e=>hit(e)&&days(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date));
+const past=EVENTS.filter(e=>hit(e)&&days(e.date)<0).length;
+document.getElementById('board').innerHTML=up.map(e=>{
+ const n=days(e.date),o=org(e.org),due=e.kind==='締切'&&n<=14;
+ const when=n===0?'今日':n===1?'明日':`あと${n}日`;
+ return `<article class="ev${due?' due':''}" style="border-left:6px solid ${esc(o.color)}">
+ <div class="day"><b>${pd(e.date).getDate()}</b><small>${pd(e.date).getMonth()+1}月（${wd(e.date)}）</small></div>
+ <span class="tag">${esc(e.kind)}・${when}</span>
+ <h3>${esc(e.title)}</h3>
+ <p>${esc(e.note)}</p>
+ <p>${tyl(e)}${gt(e.tags)}</p>
+ <p><span class="dot" style="background:${esc(o.color)}"></span> ${esc(o.short)}より${okUrl(e.url)?'　'+link(e.url,'元ページ'):''}</p>
+ </article>`}).join('')||'<p class="none">今後の予定はありません。</p>';
+document.getElementById('ended').textContent=past?`終了した予定 ${past}件は表示していません。`:'';
+
+const tileOf=o=>{
+ const its=ITEMS.filter(i=>i.org===o.id).sort((a,b)=>b.date.localeCompare(a.date));
+ const last=its[0];
+ return `<a class="tile" href="#${esc(o.id)}" style="background:${esc(o.color)}">
+ <h3>${esc(o.short)}<span class="src">${o.src==='site'?'サイト':'メール'}</span></h3><div class="n">${its.length}<small>件</small></div>
+ <p>${last?`最新 ${md(last.date)}：${esc(last.title)}`:'まだありません'}</p></a>`};
+document.getElementById('tiles').innerHTML=[['site','公式サイトから集めた団体']].map(([k,h])=>`<h3 class="tg">${h}</h3><div class="tiles">${ORGS.filter(o=>o.src===k).map(tileOf).join('')}</div>`).join('');
+
+const all=ITEMS.filter(hit).sort((a,b)=>b.date.localeCompare(a.date));
+document.getElementById('news').innerHTML=all.slice(0,10).map(i=>{const o=org(i.org);
+ return `<li><time datetime="${esc(i.date)}">${md(i.date)}</time><div>
+ <div class="who"><span class="dot" style="background:${esc(o.color)}"></span>${esc(o.short)}</div>
+ <div class="t">${okUrl(i.url)?link(i.url,i.title):esc(i.title)}</div><div>${tyl(i)}${gt(i.tags)}</div></div></li>`}).join('')||'<li>この条件の新着はありません。</li>';
+
+document.getElementById('picks').innerHTML='<ul>'+PICKS.map(p=>`<li>${esc(p)}</li>`).join('')+'</ul>';
+
+document.getElementById('sections').innerHTML=ORGS.map(o=>{
+ const its=ITEMS.filter(i=>i.org===o.id&&hit(i)).sort((a,b)=>b.date.localeCompare(a.date));
+ return `<section class="org" id="${esc(o.id)}" style="--c:${esc(o.color)}"><div class="wrap">
+ <div class="sh"><h2><span class="dot" style="background:${esc(o.color)};width:14px;height:14px"></span>${esc(o.name)}</h2><span>${o.src==='site'?'公式サイト':'メール'}・${its.length}件・新しい順</span></div>
+ <p class="about">${esc(o.about)}</p>
+ <div class="scroll"><table class="stack"><thead><tr><th>${o.src==='site'?'掲載日':'受信日'}</th><th>件名</th><th>要点</th><th>締切</th><th>元ページ</th></tr></thead><tbody>
+ ${its.map(i=>`<tr><td class="d">${md(i.date)}</td><td class="t">${esc(i.title)}<br>${tyl(i)}${gt(i.tags)}</td><td class="sm">${esc(i.summary)}</td><td class="k">${i.deadline?md(i.deadline)+'まで':''}</td><td class="l">${link(i.url,'開く')}</td></tr>`).join('')}
+ </tbody></table></div></div></section>`}).join('');
+document.getElementById('chips').innerHTML=['',...GENRES].map(g=>{const n=[...ITEMS,...EVENTS].filter(x=>hitT(x)&&(!g||(x.tags||[]).includes(g))).length;
+ return `<button class="chip" type="button" data-g="${esc(g)}" aria-pressed="${g===SEL}">${g?esc(g):'すべて'}<small>${n}</small></button>`}).join('');
+document.getElementById('tabs').innerHTML=[['','すべて'],...TYPES].map(([k,l])=>{const n=[...ITEMS,...EVENTS].filter(x=>hitG(x)&&(!k||x.type===k)).length;return `<button class="tab" type="button" role="tab" data-t="${k}" aria-selected="${k===TSEL}">${l}<small>${n}</small></button>`}).join('');
+const lbl=[TSEL&&TYPES.find(t=>t[0]===TSEL)[1],SEL].filter(Boolean).map(s=>`「${s}」`).join('かつ');
+document.getElementById('fnote').textContent=lbl?`${lbl}の項目だけを表示しています。`:'';
+}
+render();
+document.getElementById('tabs').addEventListener('click',ev=>{const b=ev.target.closest('.tab');if(!b)return;TSEL=b.dataset.t;render();});
+document.getElementById('chips').addEventListener('click',ev=>{const b=ev.target.closest('.chip');if(!b)return;SEL=b.dataset.g===SEL?'':b.dataset.g;render();});
+}
+</script>
+</body>
+</html>
