@@ -272,6 +272,7 @@ const hitG=x=>!SEL||(x.tags||[]).includes(SEL);
 const hitT=x=>!TSEL||x.type===TSEL;
 const hit=x=>hitG(x)&&hitT(x);
 function render(){
+const noDl=TSEL==='K'||TSEL==='N';document.getElementById('deadlines').hidden=noDl;const nd=document.querySelector('#nav a[href="#deadlines"]');if(nd)nd.hidden=noDl;
 const up=EVENTS.filter(e=>hit(e)&&days(e.date)>=0).sort((a,b)=>a.date.localeCompare(b.date));
 const past=EVENTS.filter(e=>hit(e)&&days(e.date)<0).length;
 document.getElementById('board').innerHTML=up.map(e=>{
