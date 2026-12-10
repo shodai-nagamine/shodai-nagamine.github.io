@@ -52,6 +52,15 @@ button.on{background:var(--ac);color:#1a0d04}
 #info{color:var(--mut);font-size:13px;margin-top:8px}
 #toast{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:var(--pan);padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:9}
 #toast.show{opacity:1}
+#params{display:flex;gap:6px;overflow-x:auto;padding:0 12px 8px;scrollbar-width:none}
+#params::-webkit-scrollbar{display:none}
+.pm{flex:none;min-height:42px;border-radius:10px;padding:3px 10px;background:#141414;display:grid;line-height:1.15;text-align:left}
+.pm b{font-size:11px;color:var(--mut);font-weight:600}.pm span{font-variant-numeric:tabular-nums;font-size:15px}
+.pm.sel{box-shadow:inset 0 0 0 2px var(--ac)}.pm.chg span{color:var(--ac)}
+#panel{display:flex;align-items:center;gap:10px;padding:0 16px 10px}#panel[hidden],#torch[hidden]{display:none}
+#panel label{font-size:13px;color:var(--mut);min-width:5.5em}
+#panel input{flex:1;accent-color:var(--ac);height:44px;margin:0}
+#panel button{min-height:36px;font-size:13px}
 @media(prefers-reduced-motion:reduce){#shutter span,#toast{transition:none}}
 </style>
 </head>
@@ -69,13 +78,16 @@ button.on{background:var(--ac);color:#1a0d04}
   <div id="top">
     <div id="rec-time">00:00</div>
     <div id="res">—</div>
-    <button id="grain" class="on" aria-pressed="true">粒子</button>
+    <button id="torch" hidden aria-pressed="false">ライト</button>
+    <button id="reset">初期化</button>
     <button id="flip" aria-label="カメラ切替">⟲</button>
   </div>
   <div id="stage"><canvas id="cv"></canvas></div>
   <div id="bottom">
     <div id="lookname"></div>
     <div id="looksub"></div>
+    <div id="params"></div>
+    <div id="panel" hidden><label id="plabel" for="slider"></label><input id="slider" type="range"><button id="preset">戻す</button></div>
     <div id="dial" role="listbox" aria-label="色"></div>
     <div id="row">
       <div class="l"></div>
@@ -118,20 +130,35 @@ const $=id=>document.getElementById(id);
 const cv=$('cv'),dial=$('dial');
 const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('show'),1200)};
 let look=0;try{look=+localStorage.getItem('fc-look')||0}catch(e){}
-let grainOn=true,facing='environment',stream=null,video=document.createElement('video');
+const DEF={temp:0,tint:0,exp:0,grain:1,gsize:1.6,sat:1,con:0,vig:1};
+let P={...DEF};try{const o=JSON.parse(localStorage.getItem('fc-p')||'{}');for(const k in DEF)if(typeof o[k]==='number')P[k]=o[k]}catch(e){}
+const sg=x=>(x>0?'+':'')+x;
+const CTRL=[
+ {k:'temp',l:'WB',min:-1,max:1,st:.05,f:x=>Math.round(5600+x*2400)+'K'},
+ {k:'tint',l:'ティント',min:-1,max:1,st:.05,f:x=>sg(Math.round(x*50))},
+ {k:'exp',l:'露出',min:-2,max:2,st:.1,f:x=>sg(+x.toFixed(1))+'EV'},
+ {k:'grain',l:'粒の量',min:0,max:3,st:.1,f:x=>x.toFixed(1)+'×'},
+ {k:'gsize',l:'粒の大きさ',min:1,max:4,st:.1,f:x=>x.toFixed(1)},
+ {k:'sat',l:'彩度',min:0,max:2,st:.05,f:x=>x.toFixed(2)},
+ {k:'con',l:'コントラスト',min:-.5,max:.5,st:.05,f:x=>sg(+x.toFixed(2))},
+ {k:'vig',l:'周辺減光',min:0,max:2,st:.1,f:x=>x.toFixed(1)},
+];
+let camC=[],C={},sel=null,torchOn=false;
+let facing='environment',stream=null,video=document.createElement('video');
 video.muted=true;video.playsInline=true;video.setAttribute('playsinline','');
 
 // ---- WebGL ----
 const gl=cv.getContext('webgl',{preserveDrawingBuffer:true,premultipliedAlpha:false,alpha:false});
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FS=`precision highp float;varying vec2 v;uniform sampler2D t;
-uniform float uC,uS,uF,uG,uV,uMono,uT;uniform vec3 uBS,uBH,uSh,uHi,uMix;
+uniform float uC,uS,uF,uG,uV,uMono,uT,uTemp,uTintA,uExp,uGsz;uniform vec3 uBS,uBH,uSh,uHi,uMix;
 vec3 rgb2hsv(vec3 c){vec4 K=vec4(0.,-1./3.,2./3.,-1.);vec4 p=mix(vec4(c.bg,K.wz),vec4(c.gb,K.xy),step(c.b,c.g));vec4 q=mix(vec4(p.xyw,c.r),vec4(c.r,p.yzx),step(p.x,c.r));float d=q.x-min(q.w,q.y);float e=1.0e-10;return vec3(abs(q.z+(q.w-q.y)/(6.*d+e)),d/(q.x+e),q.x);}
 vec3 hsv2rgb(vec3 c){vec4 K=vec4(1.,2./3.,1./3.,3.);vec3 p=abs(fract(c.xxx+K.xyz)*6.-K.www);return c.z*mix(K.xxx,clamp(p-K.xxx,0.,1.),c.y);}
 float bw(float h,float c){float d=abs(h-c);d=min(d,1.-d);return clamp(1.-d/.17,0.,1.);}
 float hash(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){
  vec3 c=texture2D(t,v).rgb;
+ c*=vec3(1.+.15*uTemp,1.-.08*uTintA,1.-.15*uTemp);c=clamp(c*exp2(uExp),0.,1.);
  vec3 h=rgb2hsv(c);
  float wr=bw(h.x,.03),wg=bw(h.x,.30),wb=bw(h.x,.60);
  h.x=fract(h.x+wr*uBH.x+wg*uBH.y+wb*uBH.z);
@@ -145,7 +172,7 @@ void main(){
  c+=uSh*(1.-smoothstep(0.,.55,l))+uHi*smoothstep(.45,1.,l);
  c=uF+c*(1.-uF);
  vec2 q=v-.5;c*=1.-uV*dot(q,q)*2.;
- float n=hash(floor(gl_FragCoord.xy/1.6)+uT)-.5;
+ float n=hash(floor(gl_FragCoord.xy/uGsz)+uT)-.5;
  c+=n*uG*(1.-abs(l-.5)*1.4);
  gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }`;
@@ -158,7 +185,7 @@ function initGL(){
  gl.useProgram(prog);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
  const a=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
- for(const k of['t','uC','uS','uF','uG','uV','uMono','uT','uBS','uBH','uSh','uHi','uMix'])U[k]=gl.getUniformLocation(prog,k);
+ for(const k of['t','uC','uS','uF','uG','uV','uMono','uT','uTemp','uTintA','uExp','uGsz','uBS','uBH','uSh','uHi','uMix'])U[k]=gl.getUniformLocation(prog,k);
  tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -167,8 +194,8 @@ function initGL(){
 }
 function applyLook(){
  const L=LOOKS[look];
- gl.uniform1f(U.uC,L.c);gl.uniform1f(U.uS,L.s);gl.uniform1f(U.uF,L.f);gl.uniform1f(U.uV,L.v);
- gl.uniform1f(U.uG,grainOn?L.g:0);gl.uniform1f(U.uMono,L.mono||0);
+ gl.uniform1f(U.uC,L.c+P.con);gl.uniform1f(U.uS,L.s*P.sat);gl.uniform1f(U.uF,L.f);gl.uniform1f(U.uV,L.v*P.vig);
+ gl.uniform1f(U.uG,L.g*P.grain);gl.uniform1f(U.uGsz,P.gsize);gl.uniform1f(U.uTemp,P.temp);gl.uniform1f(U.uTintA,P.tint);gl.uniform1f(U.uExp,P.exp);gl.uniform1f(U.uMono,L.mono||0);
  gl.uniform3fv(U.uBS,L.bs);gl.uniform3fv(U.uBH,L.bh);gl.uniform3fv(U.uSh,L.sh);gl.uniform3fv(U.uHi,L.hi);gl.uniform3fv(U.uMix,L.mx||[.3,.6,.1]);
 }
 let frame=0,locked=false;
@@ -192,6 +219,7 @@ async function openCam(){
  catch(e){stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:true})}
  video.srcObject=stream;await video.play();
  cv.classList.toggle('mirror',facing==='user');
+ camCaps();
 }
 
 // ---- dial ----
@@ -209,7 +237,40 @@ $('stage').addEventListener('touchstart',e=>{sx=e.touches[0].clientX},{passive:t
 $('stage').addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx;sx=null;if(Math.abs(dx)>50){setLook(look+(dx<0?1:-1),true);toast(LOOKS[look].n)}});
 setLook(look,false);
 
-$('grain').onclick=()=>{grainOn=!grainOn;$('grain').classList.toggle('on',grainOn);$('grain').setAttribute('aria-pressed',grainOn);applyLook()};
+// ---- manual controls ----
+const allC=()=>[...CTRL,...camC];
+const val=c=>c.cam?C[c.k]:P[c.k];
+const def=c=>c.cam?c.d:DEF[c.k];
+function renderParams(){
+ $('params').innerHTML=allC().map(c=>`<button class="pm${sel===c.k?' sel':''}${Math.abs(val(c)-def(c))>1e-6?' chg':''}" data-k="${c.k}"><b>${c.l}</b><span>${c.f(val(c))}</span></button>`).join('');
+}
+function openPanel(k){
+ sel=sel===k?null:k;const c=allC().find(x=>x.k===sel);
+ $('panel').hidden=!c;
+ if(c){const s=$('slider');s.min=c.min;s.max=c.max;s.step=c.st;s.value=val(c);$('plabel').textContent=c.l+' '+c.f(val(c))}
+ renderParams();
+}
+function setVal(c,x){
+ x=Math.min(c.max,Math.max(c.min,x));
+ if(c.cam){C[c.k]=x;const tr=stream&&stream.getVideoTracks()[0];if(tr)tr.applyConstraints({advanced:[{[c.k]:x}]}).catch(()=>{})}
+ else{P[c.k]=x;try{localStorage.setItem('fc-p',JSON.stringify(P))}catch(e){}if(prog)applyLook()}
+ if(sel===c.k)$('plabel').textContent=c.l+' '+c.f(x);
+ renderParams();
+}
+$('params').addEventListener('click',e=>{const b=e.target.closest('.pm');if(b)openPanel(b.dataset.k)});
+$('slider').addEventListener('input',e=>{const c=allC().find(x=>x.k===sel);if(c)setVal(c,+e.target.value)});
+$('preset').onclick=()=>{const c=allC().find(x=>x.k===sel);if(c){setVal(c,def(c));$('slider').value=def(c)}};
+$('reset').onclick=()=>{for(const c of CTRL)setVal(c,DEF[c.k]);if(sel){const c=allC().find(x=>x.k===sel);if(c)$('slider').value=val(c)}toast('調整を初期化しました')};
+function camCaps(){
+ camC=[];const tr=stream&&stream.getVideoTracks()[0];
+ const cap=tr&&tr.getCapabilities?tr.getCapabilities():{},st=tr&&tr.getSettings?tr.getSettings():{};
+ if(cap.zoom&&cap.zoom.max>cap.zoom.min){camC.push({k:'zoom',l:'ズーム',min:cap.zoom.min,max:Math.min(cap.zoom.max,10),st:.1,cam:true,d:st.zoom||cap.zoom.min,f:x=>x.toFixed(1)+'×'});C.zoom=st.zoom||cap.zoom.min}
+ $('torch').hidden=!cap.torch;torchOn=false;$('torch').classList.remove('on');
+ if(sel&&!allC().some(c=>c.k===sel)){sel=null;$('panel').hidden=true}
+ renderParams();
+}
+$('torch').onclick=()=>{const tr=stream&&stream.getVideoTracks()[0];if(!tr)return;torchOn=!torchOn;tr.applyConstraints({advanced:[{torch:torchOn}]}).then(()=>{$('torch').classList.toggle('on',torchOn);$('torch').setAttribute('aria-pressed',torchOn)}).catch(()=>{torchOn=false;toast('ライトを点けられません')})};
+renderParams();
 $('flip').onclick=async()=>{if(rec)return;facing=facing==='environment'?'user':'environment';try{await openCam()}catch(e){toast('切り替えできません')}};
 
 // ---- recording ----
