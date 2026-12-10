@@ -131,13 +131,13 @@ footer ul{margin:0;padding-left:1.2em}
 <div class="board" id="board"></div>
 <p class="none" id="ended"></p>
 </div></section>
-<section id="orgs" style="padding-top:0"><div class="wrap">
-<div class="sh"><h2>団体</h2><span>タイルを押すと団体別の一覧へ移ります</span></div>
-<div id="tiles"></div>
-</div></section>
 <section id="latest" style="padding-top:0"><div class="wrap two">
 <div><div class="sh"><h2>新着</h2><span>新しい順に10件</span></div><ul class="news" id="news"></ul></div>
 <aside><div class="sh"><h2>注目の動き</h2></div><div class="panel" id="picks"></div></aside>
+</div></section>
+<section id="orgs" style="padding-top:0"><div class="wrap">
+<div class="sh"><h2>団体</h2><span>タイルを押すと団体別の一覧へ移ります</span></div>
+<div id="tiles"></div>
 </div></section>
 <div id="sections"></div>
 </main>
@@ -263,8 +263,7 @@ document.getElementById('meta').textContent=`${PERIOD}と、そのリンク先�
 document.getElementById('today').textContent=`今日 ${today.getMonth()+1}/${today.getDate()}（${'日月火水木金土'[today.getDay()]}）から近い順`;
 
 document.getElementById('nav').innerHTML=
- '<a href="#deadlines">締切・予定</a><a href="#latest">新着</a>'+
- ORGS.map(o=>`<a href="#${esc(o.id)}"><span class="dot" style="background:${esc(o.color)}"></span>${esc(o.short)}</a>`).join('');
+ '<a href="#deadlines">締切・予定</a><a href="#latest">新着</a><a href="#orgs">団体</a>';
 
 let SEL='',TSEL='';
 const tyl=x=>{const t=TYPES.find(t=>t[0]===x.type);return t?`<span class="ty ty${t[0]}">${t[1]}</span>`:''};
